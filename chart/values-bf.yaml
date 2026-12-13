@@ -1,0 +1,3 @@
+pays: bf
+nodeSelector:
+  workload: mini

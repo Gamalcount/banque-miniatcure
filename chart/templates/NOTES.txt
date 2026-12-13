@@ -1,0 +1,7 @@
+Release {{ .Release.Name }}, rôle {{ .Values.role }}, pays {{ .Values.pays }}.
+
+Voir les pods :
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Ouvrir la page depuis votre poste :
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }} 8080:{{ .Values.service.port }}

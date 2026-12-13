@@ -1,0 +1,105 @@
+{{- if not (has .Values.role (list "ecrans" "batch")) }}
+{{- fail "role doit valoir ecrans ou batch" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "banque.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: {{ ternary "Recreate" "RollingUpdate" (eq .Values.role "batch") }}
+  selector:
+    matchLabels:
+      {{- include "banque.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "banque.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: banque
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ROLE
+              value: {{ .Values.role }}
+            - name: PAYS
+              value: {{ .Values.pays }}
+            - name: VERSION
+              value: {{ .Values.image.tag | default .Chart.AppVersion | quote }}
+            - name: DOSSIER_PARTAGE
+              value: {{ .Values.partage.chemin }}
+            - name: INTERVALLE_BATCH
+              value: {{ .Values.batch.intervalleSecondes | quote }}
+            {{- if .Values.bouchon.url }}
+            - name: BOUCHON_URL
+              value: {{ .Values.bouchon.url | quote }}
+            {{- end }}
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.base.secret }}
+                  key: host
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.base.secret }}
+                  key: port
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.base.secret }}
+                  key: database
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.base.secret }}
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.base.secret }}
+                  key: password
+          startupProbe:
+            httpGet:
+              path: /vivant
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /pret
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /vivant
+              port: http
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: partage
+              mountPath: {{ .Values.partage.chemin }}
+      volumes:
+        - name: partage
+          persistentVolumeClaim:
+            claimName: {{ .Values.partage.pvc }}

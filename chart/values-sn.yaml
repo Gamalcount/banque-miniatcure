@@ -1,0 +1,3 @@
+pays: sn
+nodeSelector:
+  workload: mini

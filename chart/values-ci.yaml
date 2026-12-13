@@ -1,0 +1,3 @@
+pays: ci
+nodeSelector:
+  workload: mini

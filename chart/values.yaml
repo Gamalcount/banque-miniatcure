@@ -1,0 +1,40 @@
+# ecrans ou batch. Une release par rôle, avec la même image.
+role: ecrans
+pays: ci
+
+image:
+  repository: banque-miniature
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+replicaCount: 1
+
+service:
+  port: 80
+
+# Secret qui existe déjà, avec les clés host, port, database, username, password.
+base:
+  secret: mini-db
+
+# PVC qui existe déjà, monté par les écrans et par le batch.
+partage:
+  pvc: mini-partage
+  chemin: /partage
+
+batch:
+  intervalleSecondes: 30
+
+# Adresse où le batch envoie ses notifications. Vide : aucune notification.
+bouchon:
+  url: ""
+
+nodeSelector: {}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
