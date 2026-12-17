@@ -5,7 +5,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY app/banque.py /app/banque.py
 
-ARG VERSION=dev
+ARG VERSION=mini-1
 ENV VERSION=${VERSION} ROLE=ecrans PORT=8080 PYTHONUNBUFFERED=1
 
 USER 10001
